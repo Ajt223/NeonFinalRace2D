@@ -70,29 +70,6 @@ python Juego.py
 
 ---
 
-## Reglas principales y controles
-
-### 1 jugador (local)
-- Carrera cenital por 2 carriles esquivando obstáculos que descienden.
-- Puntuación continua: **1000 puntos por cada minuto** transcurrido.
-- **Velocidad sin tope:** la velocidad base aumenta de forma indefinida con el tiempo de partida.
-- Ítems temporales: **Turbo (`T`)** (**+800 puntos**) y **Escudo/invulnerabilidad (`S`)** (**+500 puntos**), generados cada **1.8 a 3.5 segundos**.
-- Al chocar sin escudo termina la partida. El récord de la sesión se conserva al reiniciar o volver al menú.
-
-**Controles (1 jugador):** `←/→` o `A/D` mover, `P` o `ESC` pausar, `M/Q` volver al menú desde pausa, `ENTER/R/ESPACIO` reiniciar al terminar.
-
-### Multijugador LAN (2 jugadores, host autoritativo)
-- Pista de 4 carriles y ronda cronometrada de **120 segundos**.
-- **Velocidad sin tope:** igual que en local, aumenta indefinidamente durante la ronda.
-- Ítems disponibles: **Turbo (`T`)** (**+800 puntos**) y **Escudo (`S`)** (**+500 puntos**).
-- El **host (J1)** simula toda la partida (coches, obstáculos, ítems, colisiones y puntajes) y envía periódicamente el estado al cliente (20 Hz).
-- El **cliente (J2)** envía sus movimientos (`←/→`) y dibuja el estado recibido del host.
-- Cada impacto sin escudo resta **600 puntos** al jugador que choca (con 1 s de tiempo de gracia). La partida no termina por chocar; al finalizar los 120 s gana quien tenga mayor puntaje (o empate).
-- **Emojis en partida:** teclas `1-4` (`😄 🔥 😎 💀`) envían una reacción por la misma conexión TCP (con cooldown de `1.5` s). `Q`/`ESC` para salir de la partida.
-
-**Controles de lobby:** `TAB/↑/↓` cambiar campo, escribir IP/puerto, `H` crear partida (host), `J` unirse como cliente, `ESC` volver.
-
----
 
 ## Tabla de funciones principales
 
