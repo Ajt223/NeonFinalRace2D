@@ -6,12 +6,12 @@ Versión compacta y fácil de explicar del juego **NEON RACE** en Python con `py
 
 ```
 ProyectoJuego/
-├── Juego.py        # bucle principal: ventana, reloj (dt acotado), eventos, red, update y draw
-├── game_logic.py   # lógica/simulación: estado, reglas, puntuación, colisiones, temporizadores, autoridad multijugador
-├── server.py       # servidor TCP de la partida (host / J1)
-├── client.py       # cliente TCP de la partida (J2)
-├── render.py       # renderizado: lee el estado y dibuja, no modifica la lógica
-├── net.py          # transporte TCP compartido: JSON por líneas, hilos daemon y cola segura
+├── Juego.py        
+├── game_logic.py   
+├── server.py      
+├── client.py      
+├── render.py       
+├── net.py          
 ├── LICENSE
 ├── README.md
 └── requirements.txt
