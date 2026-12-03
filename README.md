@@ -70,76 +70,27 @@ python Juego.py
 
 ---
 
+## Resumen general de los archivos
 
-## Tabla de funciones principales
-
-| Función | Archivo | Recibe | Devuelve |
-| :--- | :--- | :--- | :--- |
-| `main()` | `Juego.py` | Nada | `int` (`0` al cerrar la aplicación) |
-| `handle_key(game, event)` | `Juego.py` | `game: Game`, `event: pygame.event.Event` | `"quit"` si se cierra desde el menú, o `None` |
-| `road_geom(lanes)` | `game_logic.py` | `lanes: int` (`2` o `4`) | `tuple[int, float, list[float]]` (`left`, ancho de carril y centros) |
-| `rects_hit(ax, ay, aw, ah, bx, by, bw, bh)` | `game_logic.py` | Coordenadas y dimensiones de dos rectángulos (`float`) | `bool` (`True` si colisionan) |
-| `Player.move(d)` | `game_logic.py` | `d: int` (`-1` izquierda, `1` derecha) | `None` (actualiza `target_lane` dentro de los límites) |
-| `Player.update(dt)` | `game_logic.py` | `dt: float` | `None` (interpola posición y descuenta temporizadores) |
-| `Game.action_up()` / `action_down()` / `action_confirm()` | `game_logic.py` | Nada | `None` (navegación y confirmación en menú/lobby/fin) |
-| `Game.action_back()` | `game_logic.py` | Nada | `"quit"` desde el menú o `None` en el resto de estados |
-| `Game.action_quit_match()` | `game_logic.py` | Nada | `None` (envía `"leave"` en multijugador y vuelve al menú) |
-| `Game.action_pause_toggle()` | `game_logic.py` | Nada | `None` (alterna pausa en modo 1 jugador) |
-| `Game.action_left()` / `action_right()` | `game_logic.py` | Nada | `None` (mueve al jugador local y envía `"input"` si es cliente) |
-| `Game.action_emoji(idx)` | `game_logic.py` | `idx: int` (`0` a `3`) | `None` (muestra emoji y lo envía por red si es cliente) |
-| `Game.lobby_char(ch)` / `lobby_backspace()` / `lobby_toggle_field()` | `game_logic.py` | `ch: str` en `lobby_char`; nada en los demás | `None` (edita IP/puerto en el lobby) |
-| `Game.lobby_host()` / `lobby_join()` | `game_logic.py` | Nada (usa `lobby_ip` y `lobby_port`) | `None` (inicia `Server` o conecta `Client`) |
-| `Game.start_single()` / `start_multi_host()` / `start_multi_client()` | `game_logic.py` | Nada | `None` (inicializa mundo y jugadores según el modo) |
-| `Game.end_single()` | `game_logic.py` | Nada | `None` (actualiza récord de sesión y pasa a `GAME_OVER`) |
-| `Game.end_multi(reason)` | `game_logic.py` | `reason: str = ""` | `None` (calcula ganador/empate o motivo de fin) |
-| `Game.return_menu()` / `close_net()` | `game_logic.py` | Nada | `None` (cierra sockets activos y vuelve al menú) |
-| `Game.poll_network()` | `game_logic.py` | Nada | `list[dict]` (mensajes recibidos de `Server` o `Client`) |
-| `Game.handle_network(messages)` | `game_logic.py` | `messages: list[dict]` | `None` (procesa conexión, `start`, `input`, `emoji`, `state`, `leave`, errores) |
-| `Game.update(dt)` | `game_logic.py` | `dt: float` | `None` (avanza simulación local, host o interpolación del cliente) |
-| `Game.send_snapshot()` | `game_logic.py` | Nada | `None` (serializa y envía el estado `"state"` al cliente) |
-| `Game._apply_snapshot(msg)` | `game_logic.py` | `msg: dict` | `None` (sincroniza jugadores, obstáculos, ítems y emojis en el cliente) |
-| `Server.start(port)` | `server.py` | `port: int = 0` | `None` (crea socket TCP, hace `bind`/`listen` y lanza `_accept_loop`) |
-| `Server._accept_loop()` | `server.py` | Nada | `None` (acepta al cliente y crea `Peer` en hilo daemon) |
-| `Server.poll()` | `server.py` | Nada | `list[Message]` (extrae mensajes pendientes de `inbox`) |
-| `Server.send(msg)` | `server.py` | `msg: Message` (`dict[str, Any]`) | `bool` (`True` si el envío tuvo éxito) |
-| `Server.close()` | `server.py` | Nada | `None` (cierra socket escuchador y `Peer`) |
-| `Client.connect(host, port, timeout)` | `client.py` | `host: str`, `port: int`, `timeout: float = 6.0` | `None` (conecta por TCP en hilo daemon y crea `Peer`) |
-| `Client.poll()` | `client.py` | Nada | `list[Message]` (extrae mensajes pendientes de `inbox`) |
-| `Client.send(msg)` | `client.py` | `msg: Message` (`dict[str, Any]`) | `bool` (`True` si el envío tuvo éxito) |
-| `Client.close()` | `client.py` | Nada | `None` (cierra la conexión del cliente) |
-| `_encode(msg)` | `net.py` | `msg: Message` (`dict[str, Any]`) | `bytes` (JSON UTF-8 terminado en `\n`) |
-| `_decode(line)` | `net.py` | `line: bytes` | `Message` o `None` (diccionario decodificado o `None` si es inválido) |
-| `Peer.send(msg)` | `net.py` | `msg: Message` | `bool` (envía bytes por el socket con `sendall`) |
-| `Peer._read_loop()` | `net.py` | Nada | `None` (lee `recv(4096)` en hilo daemon y llena `inbox`) |
-| `Peer.close(notify)` | `net.py` | `notify: bool = False` | `None` (cierra el socket y opcionalmente notifica `"_disconnected"`) |
-| `Renderer.draw(game)` | `render.py` | `game: Game` | `None` (dibuja el estado actual en `screen` sin alterar la lógica) |
+| Archivo | Qué hace (en palabras simples) | Qué cambió desde la Fase 3 |
+| :--- | :--- | :--- |
+| `Juego.py` | Es el punto de entrada: abre la ventana del juego, lee el teclado, revisa si llegaron mensajes de red y mantiene todo corriendo fluido a 60 cuadros por segundo. | Pasó de ser un bucle simple de lógica básica a controlar la ventana gráfica completa en `pygame-ce` y coordinar eventos y red. |
+| `game_logic.py` | Contiene todas las reglas del juego: movimiento de los coches, obstáculos, ítems, puntajes, choques, tiempo de partida, ganador/empate y sincronización en multijugador. | Se amplió por completo con estados de pantalla (menú, lobby, pausa, fin), ítems de turbo/escudo, velocidad sin tope y reglas para 2 jugadores en LAN. |
+| `render.py` | Se encarga únicamente de dibujar en pantalla: la carretera, los coches, los obstáculos, los puntajes, los menús y los emojis, sin tocar la lógica. | **Archivo nuevo:** en la Fase 3 no existía; ahora separa toda la parte visual del resto del código. |
+| `net.py` | Funciona como el cartero de la red: convierte los mensajes del juego en texto JSON y los envía o recibe en segundo plano sin congelar la ventana. | **Archivo nuevo:** en la Fase 3 no existía; permite que `server.py` y `client.py` compartan la misma forma de comunicarse por TCP. |
+| `server.py` | Hace el papel del anfitrión (Jugador 1): abre un puerto en la red y espera a que el Jugador 2 se conecte para iniciar la partida. | En la Fase 3 era solo un comentario explicando lo que haría; ahora crea el socket real del servidor y atiende al cliente. |
+| `client.py` | Hace el papel del invitado (Jugador 2): busca la IP y el puerto del anfitrión y mantiene abierta la conexión durante la carrera. | En la Fase 3 era solo un comentario; ahora conecta al Jugador 2 con el anfitrión por TCP sin bloquear el juego. |
+| `INICIAR_WINDOWS.bat` | Lanzador automático para Windows que prepara Python, instala dependencias si faltan y abre el juego con doble clic. | Se mantiene para facilitar la ejecución directa en Windows sin usar comandos manuales. |
 
 ---
 
 ## Cambios desde la Fase 3
 
-En la **Fase 3**, el proyecto contaba únicamente con una estructura simple de lógica basada en bucles y condicionales; `server.py` y `client.py` contenían solo comentarios describiendo su propósito futuro, y `net.py` junto con `render.py` todavía no existían. A partir de esa base se implementaron los siguientes cambios:
+En la **Fase 3**, el proyecto tenía únicamente la estructura básica del juego con bucles y condicionales, `server.py` y `client.py` eran solo comentarios de referencia, y `render.py` junto con `net.py` todavía no existían. Desde esa versión se evolucionó a un juego completo:
 
-1. **Creación de `render.py` (módulo nuevo):**
-   - Se separó todo el dibujado visual de `Juego.py` y `game_logic.py` hacia la clase `Renderer`.
-   - Implementa el renderizado completo de menús, lobby LAN, pantallas de espera/conexión, pista con desplazamiento (`scroll`), vehículos, obstáculos, ítems, HUD, pausa, fin de partida y burbujas de emojis.
-
-2. **Evolución de `Juego.py` a aplicación gráfica completa:**
-   - Se reemplazó el flujo básico por un bucle principal a 60 FPS en `pygame-ce` con delta de tiempo acotado (`MAX_DT`), manejo de eventos por estado (`handle_key`), lectura no bloqueante de mensajes de red (`poll_network`/`handle_network`) y cierre limpio de sockets al salir.
-
-3. **Ampliación y modularización de `game_logic.py`:**
-   - Se estructuraron los estados del juego con el `Enum` `State` y las entidades con `@dataclass` (`Player`, `Obstacle`, `Item`) dentro de la clase `Game`.
-   - **Modo 1 jugador:** pista de 2 carriles, velocidad sin límite, puntuación continua, ítems de Turbo y Escudo, detección de colisiones y récord de sesión.
-   - **Modo multijugador LAN:** pista de 4 carriles, ronda de 120 segundos, penalización de puntos por choque con tiempo de gracia, sistema de emojis con cooldown y determinación automática de ganador o empate (`end_multi`).
-
-4. **Creación de `net.py` (módulo nuevo de transporte TCP):**
-   - Se implementó `Peer` para compartir la lógica de sockets TCP entre servidor y cliente.
-   - Usa protocolo de mensajes JSON UTF-8 delimitados por `\n`, `TCP_NODELAY` para reducir latencia, lectura continua en hilo daemon (`_read_loop`) y cola segura entre hilos (`queue.SimpleQueue`) para evitar que la interfaz gráfica se congele.
-
-5. **Implementación completa de `server.py` y `client.py` (antes solo comentarios):**
-   - **`server.py`:** implementa `Server` para abrir el puerto (`bind` + `listen`), aceptar al Jugador 2 en segundo plano (`_accept_loop`) y exponer `poll`, `send` y `close`.
-   - **`client.py`:** implementa `Client` para conectarse de forma asíncrona al host (`connect`) y exponer la misma interfaz `poll`, `send` y `close`.
-   - **Arquitectura autoritativa:** `game_logic.py` coordina ambos roles sin duplicar reglas; el cliente envía eventos (`input`, `emoji`, `leave`) y el host simula la partida enviando snapshots de estado (`send_snapshot`) a 20 Hz.
+- **De lógica básica a juego visual completo:** se creó `render.py` para dibujar todo en `pygame-ce` y se conectó con `Juego.py` para tener menús, lobby LAN, pausa, pantalla de fin de partida, ítems y emojis.
+- **Multijugador real en red local:** se creó `net.py` y se implementaron `server.py` y `client.py` con sockets TCP reales para que dos computadoras puedan jugar juntas sin que la pantalla se trabe.
+- **Un solo dueño de las reglas (`game_logic.py`):** toda la simulación y validación sigue viviendo en `game_logic.py`; el anfitrión calcula la carrera y el cliente envía sus movimientos y muestra lo que recibe.
 
 ---
 
