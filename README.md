@@ -94,6 +94,13 @@ En la **Fase 3**, el proyecto tenía únicamente la estructura básica del juego
 
 ---
 
+## Enlace al video
+-Video Fase 4 Proyecto Integrador
+
+https://drive.google.com/file/d/110N0KMfIK3klAJqz0FxI2TaNR1wep8aI/view?usp=sharing
+
+---
+
 ## Compatibilidad
 
 - Rutas manejadas sin asumir separadores de Unix; si se agregan archivos externos, usar `pathlib.Path` y `encoding="utf-8"`.
