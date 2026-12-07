@@ -303,19 +303,30 @@ class Game:
         if self.state == State.LOBBY:
             self.lobby_field = 1 - self.lobby_field
 
+    def _parse_lobby_port(self, allow_zero: bool = False) -> int | None:
+        """Convierte y valida el puerto TCP del lobby sin lanzar excepciones."""
+        try:
+            port = int(self.lobby_port or ("0" if allow_zero else ""))
+        except ValueError:
+            self.net_error = "Puerto inválido"
+            return None
+        min_port = 0 if allow_zero else 1
+        if not (min_port <= port <= 65535):
+            self.net_error = "Puerto fuera de rango (1-65535)"
+            return None
+        return port
+
     def lobby_host(self):
         if self.state != State.LOBBY:
             return
-        try:
-            port = int(self.lobby_port or "0")
-        except ValueError:
-            self.net_error = "Puerto inválido"
+        port = self._parse_lobby_port(allow_zero=True)
+        if port is None:
             return
         self.close_net()
         srv = Server()
         try:
             srv.start(port)
-        except OSError as e:
+        except (OSError, OverflowError) as e:
             self.net_error = f"No se pudo abrir servidor: {e}"
             return
         self.conn = srv
@@ -330,10 +341,8 @@ class Game:
     def lobby_join(self):
         if self.state != State.LOBBY:
             return
-        try:
-            port = int(self.lobby_port or "0")
-        except ValueError:
-            self.net_error = "Puerto inválido"
+        port = self._parse_lobby_port(allow_zero=False)
+        if port is None:
             return
         host = self.lobby_ip.strip() or "127.0.0.1"
         self.close_net()

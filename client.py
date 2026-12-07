@@ -27,7 +27,7 @@ class Client:
             try:
                 s.settimeout(timeout)
                 s.connect((host, port))
-            except OSError as e:
+            except (OSError, OverflowError) as e:
                 s.close()
                 if not self._closed.is_set():
                     self.inbox.put({"type": "_error", "message": f"No se pudo conectar: {e}"})
