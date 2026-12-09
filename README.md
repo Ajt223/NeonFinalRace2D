@@ -105,3 +105,4 @@ https://drive.google.com/file/d/110N0KMfIK3klAJqz0FxI2TaNR1wep8aI/view?usp=shari
 
 - Rutas manejadas sin asumir separadores de Unix; si se agregan archivos externos, usar `pathlib.Path` y `encoding="utf-8"`.
 - Sin comandos de shell específicos de plataforma ni llamadas exclusivas de Linux.
+
