@@ -6,6 +6,22 @@ Repositorio oficial: https://github.com/MikeMFDOOM/neon-race.git
 
 ---
 
+## Inicio rápido
+
+Puedes ejecutar **NEON RACE** directamente con doble clic usando el lanzador de tu sistema operativo:
+
+- **Windows:** haz doble clic en `INICIAR_WINDOWS.bat`
+- **Linux:** haz doble clic en `INICIAR_LINUX.sh` (o ejecútalo en terminal con `./INICIAR_LINUX.sh`)
+- **macOS:** haz doble clic en `INICIAR_MAC.command`
+
+Todos los lanzadores realizan la configuración de forma automática: crean el entorno virtual `.venv`, instalan `pygame-ce` (desde `requirements.txt`), inician el juego y, si no tienes Python instalado, te ofrecen instalarlo automáticamente.
+
+> **Nota sobre descargas en `.zip`:**
+> - En **Windows**, si aparece la alerta de SmartScreen al abrir `INICIAR_WINDOWS.bat`, haz clic en **"Más información"** -> **"Ejecutar de todas formas"**.
+> - En **macOS**, la primera vez haz **clic derecho** sobre `INICIAR_MAC.command` -> **"Abrir"**.
+
+---
+
 ## Estructura del proyecto
 
 ```text
@@ -17,6 +33,8 @@ neon-race/
 ├── render.py            # Renderizado: lee el estado y dibuja en pantalla, sin modificar la lógica
 ├── net.py               # Transporte TCP compartido: mensajes JSON por líneas, hilos daemon y cola segura
 ├── INICIAR_WINDOWS.bat  # Lanzador automático para Windows (entorno virtual + dependencias + ejecución)
+├── INICIAR_LINUX.sh     # Lanzador automático para Linux (entorno virtual + dependencias + ejecución)
+├── INICIAR_MAC.command  # Lanzador automático para macOS (entorno virtual + dependencias + ejecución)
 ├── requirements.txt     # Dependencias del proyecto (pygame-ce>=2.5.8)
 ├── LICENSE
 └── README.md

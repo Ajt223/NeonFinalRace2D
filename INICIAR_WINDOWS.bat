@@ -8,15 +8,7 @@ if not errorlevel 1 (
     set "PY=py"
 ) else (
     where python >nul 2>nul
-    if errorlevel 1 (
-        echo.
-        echo No se encontro Python.
-        echo Instala Python 3.10 o superior desde https://www.python.org/downloads/
-        echo Marca la opcion "Add Python to PATH" durante la instalacion.
-        echo.
-        pause
-        exit /b 1
-    )
+    if errorlevel 1 goto no_python
     set "PY=python"
 )
 
@@ -37,6 +29,30 @@ echo Iniciando Neon Race 2D...
 if errorlevel 1 goto error
 
 exit /b 0
+
+:no_python
+echo.
+echo No se encontro Python.
+choice /c SN /m "Deseas instalar Python 3.12 automaticamente usando winget"
+if errorlevel 2 goto manual_python
+echo.
+echo Instalando Python 3.12 con winget...
+winget install -e --id Python.Python.3.12 --accept-package-agreements --accept-source-agreements
+if errorlevel 1 goto error
+echo.
+echo Instalacion de Python 3.12 completada.
+echo Cierra esta ventana y vuelve a abrir INICIAR_WINDOWS.bat para cargar el nuevo PATH.
+echo.
+pause
+exit /b 0
+
+:manual_python
+echo.
+echo Instala Python 3.10 o superior desde https://www.python.org/downloads/
+echo Marca la opcion "Add Python to PATH" durante la instalacion.
+echo.
+pause
+exit /b 1
 
 :error
 echo.
