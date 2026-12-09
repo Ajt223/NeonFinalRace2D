@@ -1,5 +1,3 @@
-"""Renderizado: lee el estado del juego y dibuja. No modifica la lógica."""
-
 from __future__ import annotations
 
 import pygame
@@ -9,7 +7,6 @@ from game_logic import (
     road_geom, PLAYER_W, PLAYER_H, OBS_W, OBS_H, ITEM_R,
 )
 
-# Colores
 BG = (10, 10, 20)
 ROAD = (30, 30, 45)
 LANE_LINE = (70, 70, 100)
@@ -35,7 +32,6 @@ class Renderer:
         self.font = pygame.font.SysFont(retro_font, 22)
         self.big = pygame.font.SysFont(retro_font, 46, bold=True)
         self.small = pygame.font.SysFont(retro_font, 18)
-        # Fuente para emojis: intentar algunas comunes
         self.emoji_font = pygame.font.SysFont(
             "Segoe UI Emoji,Noto Color Emoji,Apple Color Emoji,Symbola,DejaVu Sans", 36
         )
@@ -84,37 +80,30 @@ class Renderer:
 
         pygame.display.flip()
 
-    # --- Mundo ---
     def _draw_menu_bg(self):
-        # fondo simple con líneas
         pygame.draw.rect(self.screen, (15, 15, 28), (W // 2 - 180, 0, 360, H))
 
     def _draw_world(self, game):
         left, lw, centers = road_geom(game.lanes)
         rw = int(lw * game.lanes)
-        # carretera
         pygame.draw.rect(self.screen, ROAD, (left, 0, rw, H))
         pygame.draw.rect(self.screen, NEON1, (left - 3, 0, 3, H))
         pygame.draw.rect(self.screen, NEON2, (left + rw, 0, 3, H))
-        # líneas de carril con scroll
         offset = int(game.scroll) % 80
         for i in range(1, game.lanes):
             x = int(left + i * lw)
             for y in range(-80 + offset, H, 80):
                 pygame.draw.rect(self.screen, LANE_LINE, (x - 2, y, 4, 35))
-        # items
         for it in game.items:
             color = YELLOW if it.kind == "turbo" else CYAN
             pygame.draw.circle(self.screen, color, (int(it.x), int(it.y)), ITEM_R)
             label = "T" if it.kind == "turbo" else "S"
             txt = self.small.render(label, True, BG)
             self.screen.blit(txt, txt.get_rect(center=(int(it.x), int(it.y))))
-        # obstáculos
         for o in game.obstacles:
             r = pygame.Rect(int(o.x - OBS_W / 2), int(o.y - OBS_H / 2), OBS_W, OBS_H)
             pygame.draw.rect(self.screen, RED, r, border_radius=6)
             pygame.draw.rect(self.screen, ORANGE, r, 2, border_radius=6)
-        # jugadores
         for p in game.players:
             is_local = (p.pid == game.local_pid)
             color = NEON1 if p.pid == 1 else NEON2
@@ -142,7 +131,6 @@ class Renderer:
             hint = "←/→ o A/D mover   P pausa"
             self.screen.blit(self.small.render(hint, True, GRAY), (20, H - 28))
         else:
-            # multijugador
             tleft = max(0, int(MULTI_TIME - game.elapsed + 0.999))
             mm, ss = divmod(tleft, 60)
             p1 = game.players[0] if len(game.players) > 0 else None
@@ -199,14 +187,12 @@ class Renderer:
             p = by_id.get(pid)
             if not p:
                 continue
-            # dibujar emoji sobre el coche
             try:
                 surf = self.emoji_font.render(char, True, WHITE)
             except Exception:
                 surf = self.font.render(char, True, WHITE)
             x = int(p.x - surf.get_width() / 2)
             y = int(p.y - PLAYER_H / 2 - 60)
-            # burbuja simple
             bg = surf.get_rect(topleft=(x - 4, y - 4)).inflate(8, 8)
             bubble_bg = CYAN_BG if pid == 1 else PINK_BG
             bubble_border = NEON1 if pid == 1 else NEON2
@@ -214,7 +200,6 @@ class Renderer:
             pygame.draw.rect(self.screen, bubble_border, bg, 1, border_radius=8)
             self.screen.blit(surf, (x, y))
 
-    # --- Pantallas ---
     def _draw_menu(self, game):
         opt1 = ("-> 1 Jugador", NEON2) if game.menu_index == 0 else "   1 Jugador"
         opt2 = ("-> Multijugador LAN", NEON2) if game.menu_index == 1 else "   Multijugador LAN"
@@ -269,7 +254,6 @@ class Renderer:
             ]
         self._draw_center_lines(lines)
 
-    # --- Utilidades ---
     def _overlay(self):
         s = pygame.Surface((W, H), pygame.SRCALPHA)
         s.fill((0, 0, 0, 150))
