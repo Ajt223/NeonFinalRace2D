@@ -40,6 +40,8 @@ MULTI_HIT_COOLDOWN = 1.0
 SNAPSHOT_INTERVAL = 1 / 20  # 20 Hz, suficiente y simple
 EMOJI_TIME = 2.0
 EMOJI_COOLDOWN = 1.5
+LIMIT_NOTICE_TIME = 1.5
+KEY_NOTICE_TIME = 2.5
 EMOJIS = ["😄", "🔥", "😎", "💀"]
 
 
@@ -88,8 +90,13 @@ class Player:
     def rect(self) -> tuple[float, float, float, float]:
         return (self.x - PLAYER_W / 2 + 6, self.y - PLAYER_H / 2 + 6, PLAYER_W - 12, PLAYER_H - 12)
 
-    def move(self, d: int):
-        self.target_lane = max(0, min(self.lanes - 1, self.target_lane + d))
+    def move(self, d: int) -> bool:
+        """Mueve el carril objetivo en d (-1 o 1); devuelve False si ya estaba en el límite."""
+        new_lane = max(0, min(self.lanes - 1, self.target_lane + d))
+        if new_lane == self.target_lane:
+            return False
+        self.target_lane = new_lane
+        return True
 
     def update(self, dt: float):
         _, _, centers = road_geom(self.lanes)
@@ -147,6 +154,10 @@ class Game:
         self.item_timer = 0.0
         self.scroll = 0.0
         self.game_over_reason = ""
+        self.new_record = False
+        self.record_message = ""
+        self.hud_notice = ""
+        self.hud_notice_timer = 0.0
         # multiplayer / net
         self.local_pid = 1
         self.is_host = True
@@ -190,6 +201,9 @@ class Game:
         self.active_emojis.clear()
         self.emoji_cooldowns.clear()
         self.pending_notices.clear()
+        self.new_record = False
+        self.record_message = ""
+        self._clear_notice()
 
     # ---------- Acciones de alto nivel (llamadas desde main loop/input) ----------
     def action_up(self):
@@ -247,21 +261,40 @@ class Game:
         elif self.state == State.PAUSED and self.mode == 1:
             self.state = State.PLAYING
 
+    def _show_notice(self, message: str, duration: float):
+        self.hud_notice = message
+        self.hud_notice_timer = duration
+
+    def _clear_notice(self):
+        self.hud_notice = ""
+        self.hud_notice_timer = 0.0
+
+    def _move_local(self, d: int):
+        if self.state != State.PLAYING:
+            return
+        p = self.local_player
+        if not p:
+            return
+        if p.move(d):
+            self._clear_notice()
+            if self.mode == 2 and not self.is_host and self.conn:
+                self.conn.send({"type": "input", "dir": d})
+        else:
+            side = "izquierdo" if d < 0 else "derecho"
+            self._show_notice(f"Ya estás en el límite del carril {side}", LIMIT_NOTICE_TIME)
+
     def action_left(self):
-        if self.state == State.PLAYING:
-            p = self.local_player
-            if p:
-                p.move(-1)
-                if self.mode == 2 and not self.is_host and self.conn:
-                    self.conn.send({"type": "input", "dir": -1})
+        self._move_local(-1)
 
     def action_right(self):
+        self._move_local(1)
+
+    def action_unassigned_key(self):
         if self.state == State.PLAYING:
-            p = self.local_player
-            if p:
-                p.move(1)
-                if self.mode == 2 and not self.is_host and self.conn:
-                    self.conn.send({"type": "input", "dir": 1})
+            self._show_notice(
+                "Tecla no asignada: el movimiento es con A y D o con flecha derecha e izquierda",
+                KEY_NOTICE_TIME,
+            )
 
     def action_emoji(self, idx: int):
         if self.state != State.PLAYING or self.mode != 2:
@@ -389,7 +422,13 @@ class Game:
         score = int(p.score) if p else 0
         if score > self.best_score:
             self.best_score = score
+            self.new_record = True
+            self.record_message = "Felicidades, eres Neon, superaste el limite"
+        else:
+            self.new_record = False
+            self.record_message = "Aún te queda recorrido para ser neon"
         self.game_over_reason = f"Puntaje: {score}  Récord sesión: {self.best_score}"
+        self._clear_notice()
         self.state = State.GAME_OVER
 
     def end_multi(self, reason: str = ""):
@@ -404,6 +443,7 @@ class Game:
         else:
             self.multi_result = f"Empate ({s1} - {s2})"
         self.game_over_reason = self.multi_result
+        self._clear_notice()
         self.state = State.GAME_OVER
 
     def return_menu(self):
@@ -496,6 +536,11 @@ class Game:
 
         if self.state != State.PLAYING:
             return
+
+        if self.hud_notice_timer > 0:
+            self.hud_notice_timer = max(0.0, self.hud_notice_timer - dt)
+            if self.hud_notice_timer == 0.0:
+                self._clear_notice()
 
         if self.mode == 1:
             self._update_single(dt)

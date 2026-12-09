@@ -15,6 +15,10 @@ ROAD = (30, 30, 45)
 LANE_LINE = (70, 70, 100)
 NEON1 = (0, 220, 255)
 NEON2 = (255, 80, 200)
+SOFT_CYAN = (165, 240, 255)
+SOFT_PINK = (255, 175, 230)
+PINK_BG = (38, 12, 36)
+CYAN_BG = (12, 30, 44)
 WHITE = (240, 240, 245)
 GRAY = (150, 150, 170)
 YELLOW = (255, 220, 80)
@@ -27,9 +31,10 @@ CYAN = (80, 230, 255)
 class Renderer:
     def __init__(self, screen: pygame.Surface):
         self.screen = screen
-        self.font = pygame.font.SysFont("consolas,dejavusans,arial", 24)
-        self.big = pygame.font.SysFont("consolas,dejavusans,arial", 48)
-        self.small = pygame.font.SysFont("consolas,dejavusans,arial", 20)
+        retro_font = "lucidaconsole,couriernew,dejavusansmono,monospace"
+        self.font = pygame.font.SysFont(retro_font, 22)
+        self.big = pygame.font.SysFont(retro_font, 46, bold=True)
+        self.small = pygame.font.SysFont(retro_font, 18)
         # Fuente para emojis: intentar algunas comunes
         self.emoji_font = pygame.font.SysFont(
             "Segoe UI Emoji,Noto Color Emoji,Apple Color Emoji,Symbola,DejaVu Sans", 36
@@ -47,16 +52,30 @@ class Renderer:
         elif game.state == State.LOBBY:
             self._draw_lobby(game)
         elif game.state == State.WAITING:
-            self._draw_center_lines(["Servidor LAN", f"Puerto: {game.lobby_port}", game.net_error or "Esperando jugador 2...", "ESC: volver"])
+            self._draw_center_lines([
+                ("Servidor LAN", NEON1),
+                (f"Puerto: {game.lobby_port}", SOFT_CYAN),
+                (game.net_error or "Esperando jugador 2...", SOFT_PINK),
+                "ESC: volver",
+            ])
         elif game.state == State.CONNECTING:
-            self._draw_center_lines(["Conectando...", f"{game.lobby_ip}:{game.lobby_port}", game.net_error, "ESC: volver"])
+            self._draw_center_lines([
+                ("Conectando...", NEON1),
+                (f"{game.lobby_ip}:{game.lobby_port}", SOFT_CYAN),
+                (game.net_error, SOFT_PINK),
+                "ESC: volver",
+            ])
         elif game.state == State.PLAYING:
             self._draw_hud(game)
             self._draw_emojis(game)
         elif game.state == State.PAUSED:
             self._draw_hud(game)
             self._overlay()
-            self._draw_center_lines(["PAUSA", "P/ESC: continuar", "Q: menú"])
+            self._draw_center_lines([
+                ("PAUSA", NEON1),
+                ("P/ESC: continuar", SOFT_PINK),
+                ("Q: menú", SOFT_CYAN),
+            ])
         elif game.state == State.GAME_OVER:
             self._draw_hud(game)
             self._draw_emojis(game)
@@ -118,7 +137,7 @@ class Renderer:
                 lines.append(f"Turbo: {p.boost:.1f}s")
             if p and p.shield > 0:
                 lines.append(f"Escudo: {p.shield:.1f}s")
-            txt = self.font.render("  ".join(lines), True, WHITE)
+            txt = self.font.render("  ".join(lines), True, SOFT_CYAN)
             self.screen.blit(txt, (20, 10))
             hint = "←/→ o A/D mover   P pausa"
             self.screen.blit(self.small.render(hint, True, GRAY), (20, H - 28))
@@ -131,16 +150,46 @@ class Renderer:
             s1 = int(p1.score) if p1 else 0
             s2 = int(p2.score) if p2 else 0
             info = f"Tiempo: {mm:02d}:{ss:02d}   J1: {s1}   J2: {s2}   Tú: J{game.local_pid}"
-            self.screen.blit(self.font.render(info, True, WHITE), (20, 10))
+            self.screen.blit(self.font.render(info, True, SOFT_CYAN), (20, 10))
             lp = game.local_player
             status = []
             if lp and lp.boost > 0: status.append(f"Turbo {lp.boost:.1f}s")
             if lp and lp.shield > 0: status.append(f"Escudo {lp.shield:.1f}s")
             if lp and lp.hit_cd > 0: status.append("Golpe!")
             if status:
-                self.screen.blit(self.small.render("  ".join(status), True, YELLOW), (20, 40))
-            hint = "←/→ mover  1-4 emoji  Q salir"
+                self.screen.blit(self.small.render("  ".join(status), True, NEON2), (20, 40))
+            hint = "←/→ o A/D mover  1-4 emoji  Q salir"
             self.screen.blit(self.small.render(hint, True, GRAY), (20, H - 28))
+
+        if game.hud_notice and game.state == State.PLAYING:
+            self._draw_notice(game.hud_notice)
+
+    def _draw_notice(self, message: str):
+        max_w = W - 100
+        words = message.split()
+        lines: list[str] = []
+        current = ""
+        for word in words:
+            candidate = f"{current} {word}".strip()
+            if self.font.size(candidate)[0] <= max_w or not current:
+                current = candidate
+            else:
+                lines.append(current)
+                current = word
+        if current:
+            lines.append(current)
+
+        surfaces = [self.font.render(line, True, SOFT_CYAN) for line in lines]
+        box_w = max(s.get_width() for s in surfaces) + 28
+        line_h = self.font.get_height() + 4
+        box_h = len(surfaces) * line_h + 14
+        bg = pygame.Rect(W // 2 - box_w // 2, 74, box_w, box_h)
+        pygame.draw.rect(self.screen, PINK_BG, bg, border_radius=10)
+        pygame.draw.rect(self.screen, NEON2, bg, 2, border_radius=10)
+        y = bg.y + 8
+        for s in surfaces:
+            self.screen.blit(s, (W // 2 - s.get_width() // 2, y))
+            y += line_h
 
     def _draw_emojis(self, game):
         if game.mode != 2:
@@ -159,44 +208,52 @@ class Renderer:
             y = int(p.y - PLAYER_H / 2 - 60)
             # burbuja simple
             bg = surf.get_rect(topleft=(x - 4, y - 4)).inflate(8, 8)
-            pygame.draw.rect(self.screen, (20, 20, 35), bg, border_radius=8)
-            pygame.draw.rect(self.screen, WHITE, bg, 1, border_radius=8)
+            bubble_bg = CYAN_BG if pid == 1 else PINK_BG
+            bubble_border = NEON1 if pid == 1 else NEON2
+            pygame.draw.rect(self.screen, bubble_bg, bg, border_radius=8)
+            pygame.draw.rect(self.screen, bubble_border, bg, 1, border_radius=8)
             self.screen.blit(surf, (x, y))
 
     # --- Pantallas ---
     def _draw_menu(self, game):
+        opt1 = ("-> 1 Jugador", NEON2) if game.menu_index == 0 else "   1 Jugador"
+        opt2 = ("-> Multijugador LAN", NEON2) if game.menu_index == 1 else "   Multijugador LAN"
         self._draw_center_lines([
             "NEON RACE",
             "",
-            ("-> " if game.menu_index == 0 else "   ") + "1 Jugador",
-            ("-> " if game.menu_index == 1 else "   ") + "Multijugador LAN",
+            opt1,
+            opt2,
             "",
             "ENTER: seleccionar  ESC: salir",
-            f"Récord sesión (1J): {game.best_score}",
+            (f"Récord sesión (1J): {game.best_score}", SOFT_CYAN),
         ], title=True)
 
     def _draw_lobby(self, game):
         ip_mark = "<" if game.lobby_field == 0 else " "
         pt_mark = "<" if game.lobby_field == 1 else " "
+        ip_line = f"IP anfitrión: {game.lobby_ip} {ip_mark}"
+        pt_line = f"Puerto:       {game.lobby_port} {pt_mark}"
         lines = [
-            "MULTIJUGADOR LAN",
+            ("MULTIJUGADOR LAN", NEON1),
             "",
-            f"IP anfitrión: {game.lobby_ip} {ip_mark}",
-            f"Puerto:       {game.lobby_port} {pt_mark}",
+            (ip_line, NEON2) if game.lobby_field == 0 else ip_line,
+            (pt_line, NEON2) if game.lobby_field == 1 else pt_line,
             "",
             "TAB/↑↓: cambiar campo  H: host  J: unirse",
             "ESC: volver",
             "",
-            game.net_error or "Host crea partida, cliente se une con IP:puerto",
-            f"Emojis en partida: teclas 1-4 ({' '.join(EMOJIS)})",
+            (game.net_error or "Host crea partida, cliente se une con IP:puerto", SOFT_CYAN),
+            (f"Emojis en partida: teclas 1-4 ({' '.join(EMOJIS)})", SOFT_PINK),
         ]
         self._draw_center_lines(lines)
 
     def _draw_game_over(self, game):
         if game.mode == 1:
+            msg_color = NEON2 if game.new_record else SOFT_PINK
             lines = [
-                "FIN DE PARTIDA",
-                game.game_over_reason,
+                ("FIN DE PARTIDA", NEON1),
+                (game.game_over_reason, SOFT_CYAN),
+                (game.record_message, msg_color),
                 "",
                 "ENTER/R: reiniciar  ESC: menú",
             ]
@@ -204,9 +261,9 @@ class Renderer:
             p1 = int(game.players[0].score) if len(game.players) > 0 else 0
             p2 = int(game.players[1].score) if len(game.players) > 1 else 0
             lines = [
-                "FIN DE PARTIDA LAN",
-                f"J1: {p1}   J2: {p2}",
-                game.game_over_reason,
+                ("FIN DE PARTIDA LAN", NEON1),
+                (f"J1: {p1}   J2: {p2}", SOFT_CYAN),
+                (game.game_over_reason, NEON2),
                 "",
                 "ENTER/ESC: volver al menú",
             ]
@@ -220,9 +277,13 @@ class Renderer:
 
     def _draw_center_lines(self, lines, title=False):
         y = H // 2 - len(lines) * 18
-        for i, line in enumerate(lines):
+        for i, item in enumerate(lines):
+            if isinstance(item, tuple):
+                line, custom_color = item
+            else:
+                line, custom_color = item, None
             f = self.big if (title and i == 0) else self.font
-            color = NEON1 if (title and i == 0) else WHITE
+            color = custom_color or (NEON1 if (title and i == 0) else WHITE)
             txt = f.render(line, True, color)
             self.screen.blit(txt, (W // 2 - txt.get_width() // 2, y))
             y += 52 if (title and i == 0) else 34

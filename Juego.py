@@ -9,6 +9,20 @@ import pygame
 from game_logic import Game, State, MAX_DT
 from render import Renderer, W, H
 
+MODIFIER_KEYS = {
+    pygame.K_LSHIFT,
+    pygame.K_RSHIFT,
+    pygame.K_LCTRL,
+    pygame.K_RCTRL,
+    pygame.K_LALT,
+    pygame.K_RALT,
+    pygame.K_LMETA,
+    pygame.K_RMETA,
+    pygame.K_CAPSLOCK,
+    pygame.K_NUMLOCK,
+    pygame.K_MODE,
+}
+
 
 def main() -> int:
     pygame.init()
@@ -99,19 +113,17 @@ def handle_key(game: Game, event: pygame.event.Event):
 
     # Jugando
     elif st == State.PLAYING:
-        if game.mode == 1:
-            if k in (pygame.K_LEFT, pygame.K_a):
-                game.action_left()
-            elif k in (pygame.K_RIGHT, pygame.K_d):
-                game.action_right()
-            elif k in (pygame.K_p, pygame.K_ESCAPE):
+        if k in (pygame.K_LEFT, pygame.K_a):
+            game.action_left()
+        elif k in (pygame.K_RIGHT, pygame.K_d):
+            game.action_right()
+        elif game.mode == 1:
+            if k in (pygame.K_p, pygame.K_ESCAPE):
                 game.action_pause_toggle()
+            elif k not in MODIFIER_KEYS:
+                game.action_unassigned_key()
         else:
-            if k == pygame.K_LEFT:
-                game.action_left()
-            elif k == pygame.K_RIGHT:
-                game.action_right()
-            elif k in (pygame.K_1, pygame.K_KP1):
+            if k in (pygame.K_1, pygame.K_KP1):
                 game.action_emoji(0)
             elif k in (pygame.K_2, pygame.K_KP2):
                 game.action_emoji(1)
@@ -121,6 +133,8 @@ def handle_key(game: Game, event: pygame.event.Event):
                 game.action_emoji(3)
             elif k in (pygame.K_q, pygame.K_ESCAPE):
                 game.action_quit_match()
+            elif k not in MODIFIER_KEYS:
+                game.action_unassigned_key()
 
     # Pausa (solo 1 jugador)
     elif st == State.PAUSED:
