@@ -1,9 +1,3 @@
-"""Servidor TCP de la partida (host autoritativo).
-
-Escucha en un puerto local y acepta a un único cliente (J2).
-Usa sockets TCP (SOCK_STREAM) a través de la capa compartida de net.py.
-"""
-
 from __future__ import annotations
 
 import queue
@@ -14,8 +8,6 @@ from net import Message, Peer
 
 
 class Server:
-    """Servidor TCP para una partida (1 cliente)."""
-
     def __init__(self):
         self.inbox: queue.SimpleQueue[Message] = queue.SimpleQueue()
         self._listener: socket.socket | None = None
@@ -36,13 +28,13 @@ class Server:
     def _accept_loop(self) -> None:
         while not self._closed.is_set():
             try:
-                conn, _ = self._listener.accept()  # type: ignore[union-attr]
+                conn, _ = self._listener.accept()
             except socket.timeout:
                 continue
             except OSError:
                 break
             try:
-                self._listener.close()  # type: ignore[union-attr]
+                self._listener.close()
             except OSError:
                 pass
             self._listener = None
