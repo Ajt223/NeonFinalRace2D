@@ -1,9 +1,3 @@
-"""Cliente TCP de la partida (J2).
-
-Se conecta al host y recibe los snapshots del estado por sockets TCP
-(SOCK_STREAM) usando la capa compartida de net.py.
-"""
-
 from __future__ import annotations
 
 import queue
@@ -14,8 +8,6 @@ from net import Message, Peer
 
 
 class Client:
-    """Cliente TCP que se conecta al anfitrión."""
-
     def __init__(self):
         self.inbox: queue.SimpleQueue[Message] = queue.SimpleQueue()
         self.peer: Peer | None = None
