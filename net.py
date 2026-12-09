@@ -1,10 +1,3 @@
-"""Capa de transporte TCP compartida por server.py y client.py.
-
-Protocolo: mensajes JSON UTF-8, uno por línea (delimitados por '\n').
-Los hilos de lectura son daemon y depositan eventos en una cola segura.
-Este módulo no depende de pygame ni de las reglas del juego.
-"""
-
 from __future__ import annotations
 
 import json
@@ -29,8 +22,6 @@ def _decode(line: bytes) -> Message | None:
 
 
 class Peer:
-    """Socket TCP conectado, con lectura en hilo daemon y cola de mensajes."""
-
     def __init__(self, sock: socket.socket, inbox: queue.SimpleQueue[Message]):
         self.sock = sock
         self.inbox = inbox
