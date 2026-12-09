@@ -72,7 +72,7 @@ python Juego.py
 
 ## Resumen general de los archivos
 
-| Archivo | Qué hace (en palabras simples) | Qué cambió desde la Fase 3 |
+| Archivo | Qué hace | Qué cambió desde la Fase 3 |
 | :--- | :--- | :--- |
 | `Juego.py` | Es el punto de entrada: abre la ventana del juego, lee el teclado, revisa si llegaron mensajes de red y mantiene todo corriendo fluido a 60 cuadros por segundo. | Pasó de ser un bucle simple de lógica básica a controlar la ventana gráfica completa en `pygame-ce` y coordinar eventos y red. |
 | `game_logic.py` | Contiene todas las reglas del juego: movimiento de los coches, obstáculos, ítems, puntajes, choques, tiempo de partida, ganador/empate y sincronización en multijugador. | Se amplió por completo con estados de pantalla (menú, lobby, pausa, fin), ítems de turbo/escudo, velocidad sin tope y reglas para 2 jugadores en LAN. |
