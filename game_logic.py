@@ -1,9 +1,3 @@
-"""Lógica y simulación del juego (independiente de pygame y del renderizado).
-
-Contiene estados, reglas, entidades, puntuación, colisiones, temporizadores
-y la autoridad del modo multijugador LAN.
-"""
-
 from __future__ import annotations
 
 import random
@@ -14,30 +8,29 @@ from enum import Enum, auto
 from client import Client
 from server import Server
 
-# --- Configuración general ---
 W, H = 900, 720
 MAX_DT = 0.05
-LANE_COUNTS = {1: 2, 2: 4}  # modo 1 jugador / multijugador
+LANE_COUNTS = {1: 2, 2: 4}
 ROAD_W = {2: 460, 4: 700}
 PLAYER_W, PLAYER_H = 60, 96
 OBS_W, OBS_H = 56, 90
 ITEM_R = 18
 BASE_SPEED = 280.0
-SPEED_ACCEL = 4.5  # px/s que se suman por cada segundo: la velocidad NO tiene tope
-RAMP_TIME = 75.0  # solo para la dificultad de aparición de obstáculos
+SPEED_ACCEL = 4.5
+RAMP_TIME = 75.0
 SPAWN_BASE = 0.95
 SPAWN_MIN = 0.38
-ITEM_INTERVAL = (1.8, 3.5)  # generación de ítems más frecuente
+ITEM_INTERVAL = (1.8, 3.5)
 BOOST_TIME = 4.0
 SHIELD_TIME = 4.0
 BOOST_SPEED_MULT = 1.35
-SCORE_PER_SEC = 1000.0 / 60.0  # 1000 puntos por minuto (modo continuo)
+SCORE_PER_SEC = 1000.0 / 60.0
 ITEM_TURBO_POINTS = 800
 ITEM_SHIELD_POINTS = 500
 MULTI_TIME = 120.0
 MULTI_HIT_PENALTY = 600
 MULTI_HIT_COOLDOWN = 1.0
-SNAPSHOT_INTERVAL = 1 / 20  # 20 Hz, suficiente y simple
+SNAPSHOT_INTERVAL = 1 / 20
 EMOJI_TIME = 2.0
 EMOJI_COOLDOWN = 1.5
 LIMIT_NOTICE_TIME = 1.5
@@ -91,7 +84,6 @@ class Player:
         return (self.x - PLAYER_W / 2 + 6, self.y - PLAYER_H / 2 + 6, PLAYER_W - 12, PLAYER_H - 12)
 
     def move(self, d: int) -> bool:
-        """Mueve el carril objetivo en d (-1 o 1); devuelve False si ya estaba en el límite."""
         new_lane = max(0, min(self.lanes - 1, self.target_lane + d))
         if new_lane == self.target_lane:
             return False
@@ -124,7 +116,7 @@ class Obstacle:
 @dataclass
 class Item:
     lane: int
-    kind: str  # "turbo" | "shield"
+    kind: str
     x: float
     y: float
     age: float = 0.0
@@ -139,11 +131,9 @@ class Game:
     def __init__(self):
         self.rng = random.Random()
         self.state = State.MENU
-        self.mode = 1  # 1 single, 2 multi
+        self.mode = 1
         self.menu_index = 0
-        # single player
         self.best_score = 0
-        # world
         self.lanes = 2
         self.players: list[Player] = []
         self.obstacles: list[Obstacle] = []
@@ -158,23 +148,20 @@ class Game:
         self.record_message = ""
         self.hud_notice = ""
         self.hud_notice_timer = 0.0
-        # multiplayer / net
         self.local_pid = 1
         self.is_host = True
         self.conn: Server | Client | None = None
         self.net_error = ""
         self.lobby_ip = "127.0.0.1"
         self.lobby_port = "5000"
-        self.lobby_field = 0  # 0 ip, 1 port
+        self.lobby_field = 0
         self.snap_timer = 0.0
         self.last_net = 0.0
-        self.multi_result = ""  # winner text
-        # emojis: pid -> (char, remaining)
+        self.multi_result = ""
         self.active_emojis: dict[int, tuple[str, float]] = {}
         self.emoji_cooldowns: dict[int, float] = {}
         self.pending_notices: list[str] = []
 
-    # ---------- Helpers ----------
     @property
     def local_player(self) -> Player | None:
         for p in self.players:
@@ -205,7 +192,6 @@ class Game:
         self.record_message = ""
         self._clear_notice()
 
-    # ---------- Acciones de alto nivel (llamadas desde main loop/input) ----------
     def action_up(self):
         if self.state == State.MENU:
             self.menu_index = (self.menu_index - 1) % 2
@@ -240,7 +226,6 @@ class Game:
         elif self.state == State.PLAYING:
             if self.mode == 1:
                 self.state = State.PAUSED
-            # en multi no se pausa localmente; ESC se ignora o podría usarse para salir
         elif self.state == State.PAUSED:
             self.state = State.PLAYING
         elif self.state == State.GAME_OVER:
@@ -248,7 +233,6 @@ class Game:
         return None
 
     def action_quit_match(self):
-        """Salida explícita al menú desde partida multijugador."""
         if self.state == State.PLAYING and self.mode == 2:
             if self.conn:
                 self.conn.send({"type": "leave"})
@@ -309,7 +293,6 @@ class Game:
         self.active_emojis[self.local_pid] = (char, EMOJI_TIME)
         msg = {"type": "emoji", "pid": self.local_pid, "emoji": char}
         if self.is_host:
-            # host ya lo aplicó; snapshot lo llevará
             pass
         elif self.conn:
             self.conn.send(msg)
@@ -337,7 +320,6 @@ class Game:
             self.lobby_field = 1 - self.lobby_field
 
     def _parse_lobby_port(self, allow_zero: bool = False) -> int | None:
-        """Convierte y valida el puerto TCP del lobby sin lanzar excepciones."""
         try:
             port = int(self.lobby_port or ("0" if allow_zero else ""))
         except ValueError:
@@ -389,7 +371,6 @@ class Game:
         self.state = State.CONNECTING
         self.last_net = time.time()
 
-    # ---------- Ciclo de partida ----------
     def start_single(self):
         self.close_net()
         self.mode = 1
@@ -456,7 +437,6 @@ class Game:
             self.conn.close()
             self.conn = None
 
-    # ---------- Red: lectura (llamada desde main loop) y manejo ----------
     def poll_network(self) -> list[dict]:
         if not self.conn:
             return []
@@ -493,10 +473,8 @@ class Game:
         elif t == "start" and not self.is_host and self.state == State.CONNECTING:
             self.start_multi_client()
         elif t == "input" and self.is_host and self.state == State.PLAYING:
-            # input del cliente (pid 2)
             d = msg.get("dir", 0)
             p2 = self.remote_player if self.local_pid == 1 else self.local_player
-            # en host, remote es pid 2
             for p in self.players:
                 if p.pid == 2:
                     try:
@@ -512,7 +490,6 @@ class Game:
                 return
             if char and pid in (1, 2):
                 self.active_emojis[pid] = (char, EMOJI_TIME)
-                # si soy host, se propagará en snapshot; si soy cliente también lo muestro
         elif t == "state" and not self.is_host and self.state in (State.PLAYING, State.GAME_OVER):
             self._apply_snapshot(msg)
         elif t == "leave":
@@ -520,9 +497,7 @@ class Game:
             if self.state == State.PLAYING and self.mode == 2:
                 self.end_multi("El rival salió")
 
-    # ---------- Simulación ----------
     def update(self, dt: float):
-        # temporizadores de emojis y cooldowns siempre que aplique
         if self.mode == 2:
             for pid in list(self.active_emojis.keys()):
                 ch, rem = self.active_emojis[pid]
@@ -547,13 +522,11 @@ class Game:
         elif self.is_host:
             self._update_multi_host(dt)
         else:
-            # cliente: anima suavemente hacia el estado recibido del servidor
             self.scroll = (self.scroll + self.speed * dt) % 10000
             for p in self.players:
                 p.update(dt)
 
     def _difficulty(self) -> float:
-        """Dificultad de aparición de obstáculos (0 a 1). No afecta a la velocidad."""
         return min(1.0, self.elapsed / RAMP_TIME)
 
     def _spawn_logic(self, dt: float):
@@ -564,14 +537,12 @@ class Game:
             self.spawn_timer = max(SPAWN_MIN, interval) * self.rng.uniform(0.85, 1.15)
             lane = self.rng.randrange(self.lanes)
             _, _, centers = road_geom(self.lanes)
-            # evitar apilar muy cerca
             if not any(o.lane == lane and o.y < 120 for o in self.obstacles):
                 self.obstacles.append(Obstacle(lane, centers[lane], -OBS_H))
 
         self.item_timer -= dt
         if self.item_timer <= 0:
             _, _, centers = road_geom(self.lanes)
-            # Elegir siempre un carril libre para que la generación no se pierda
             free_lanes = [
                 ln for ln in range(self.lanes)
                 if not any(o.lane == ln and o.y < 140 for o in self.obstacles)
@@ -582,20 +553,17 @@ class Game:
                 self.items.append(Item(lane, kind, centers[lane], -ITEM_R * 2))
                 self.item_timer = self.rng.uniform(*ITEM_INTERVAL)
             else:
-                # Todos los carriles ocupados cerca del borde: reintentar enseguida
                 self.item_timer = 0.25
 
     def _update_single(self, dt: float):
         self.elapsed += dt
         p = self.players[0]
-        # Sin límite: la velocidad sube de forma indefinida con el tiempo de partida
         target_speed = BASE_SPEED + SPEED_ACCEL * self.elapsed
         if p.boost > 0:
             target_speed *= BOOST_SPEED_MULT
         self.speed = target_speed
         self.scroll = (self.scroll + self.speed * dt) % 10000
         p.update(dt)
-        # 1000 puntos por minuto, repartidos de forma continua
         p.score += SCORE_PER_SEC * dt
         self._spawn_logic(dt)
         self._move_entities(dt)
@@ -609,7 +577,7 @@ class Game:
             self.end_multi()
             self.send_snapshot()
             return
-        self.speed = BASE_SPEED + SPEED_ACCEL * self.elapsed  # sin tope en multijugador
+        self.speed = BASE_SPEED + SPEED_ACCEL * self.elapsed
         self.scroll = (self.scroll + self.speed * dt) % 10000
         for p in self.players:
             p.update(dt)
@@ -685,10 +653,8 @@ class Game:
                     hit_idx = i
                     break
             if hit_idx is not None:
-                # quitar obstáculo para feedback claro
                 self.obstacles.pop(hit_idx)
 
-    # ---------- Snapshots (autoridad host -> cliente) ----------
     def send_snapshot(self):
         if not self.conn or not self.is_host:
             return
@@ -725,7 +691,6 @@ class Game:
             self.scroll = float(msg.get("scroll", self.scroll))
         except Exception:
             pass
-        # players
         by_id = {p.pid: p for p in self.players}
         for pd in msg.get("players", []):
             p = by_id.get(pd.get("pid"))
@@ -738,7 +703,6 @@ class Game:
             p.boost = float(pd.get("boost", p.boost))
             p.shield = float(pd.get("shield", p.shield))
             p.hit_cd = float(pd.get("hit", p.hit_cd))
-        # obstacles/items
         _, _, centers = road_geom(self.lanes)
         self.obstacles = []
         for od in msg.get("obstacles", []):
@@ -751,7 +715,6 @@ class Game:
             lane = max(0, min(self.lanes - 1, lane))
             kind = it.get("kind", "turbo")
             self.items.append(Item(lane, kind, centers[lane], float(it.get("y", 0))))
-        # emojis
         emos = {}
         raw_emojis = msg.get("emojis", {})
         if isinstance(raw_emojis, dict):
