@@ -119,6 +119,25 @@ En la **Fase 3**, el proyecto tenía únicamente la estructura básica del juego
 
 https://drive.google.com/file/d/110N0KMfIK3klAJqz0FxI2TaNR1wep8aI/view?usp=sharing
 
+-Video Fase 5 Proyecto Integrador
+
+https://drive.google.com/file/d/1A2tD3oxemlz5HsnOgh_VuubfTqI0nTfe/view?usp=sharing
+
+---
+
+## Autores
+-Michael Cadena
+-Agustín Jara
+-David Jácome 
+
+---
+
+## Uso de IA
+
+-Open Code: Open Code ayudo a depurar partes incorrectas del codígo y facilito el renderizado 
+
+-Gemini: Gemini ayudo con el apartado multijugador, especialmente en problemas que referían a los sockets
+
 ---
 
 ## Compatibilidad
